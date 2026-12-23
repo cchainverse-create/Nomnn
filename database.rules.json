@@ -1,0 +1,26 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "publicCatalog": {
+      ".read": true,
+      ".write": false
+    },
+    "siteData": {
+      ".read": false,
+      ".write": false
+    },
+    "guestCarts": {
+      ".read": false,
+      ".write": false
+    },
+    "guestSessions": {
+      ".read": false,
+      ".write": false
+    },
+    "admins": {
+      ".read": false,
+      ".write": false
+    }
+  }
+}

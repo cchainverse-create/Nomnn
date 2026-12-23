@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 620" fill="none">
+  <defs>
+    <linearGradient id="room" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f1e7d8"/><stop offset=".52" stop-color="#d9c5aa"/><stop offset="1" stop-color="#b89773"/></linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff8e9"/><stop offset="1" stop-color="#d9e4db"/></linearGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#b98f65"/><stop offset="1" stop-color="#806044"/></linearGradient>
+    <linearGradient id="mug" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fffefa"/><stop offset=".6" stop-color="#e9e5dc"/><stop offset="1" stop-color="#c9c4b9"/></linearGradient>
+    <linearGradient id="bookBlue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#274c78"/><stop offset="1" stop-color="#10213d"/></linearGradient>
+    <linearGradient id="bookCream" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f7edda"/><stop offset="1" stop-color="#d7c19e"/></linearGradient>
+    <filter id="softShadow" x="-30%" y="-30%" width="160%" height="180%"><feGaussianBlur stdDeviation="13"/></filter>
+    <filter id="soften"><feGaussianBlur stdDeviation="2.5"/></filter>
+  </defs>
+  <rect width="900" height="620" fill="url(#room)"/>
+  <path d="M0 0h900v76H0z" fill="#f7f0e6" opacity=".54"/>
+  <path d="M528 0h264v350H528z" fill="#70553e" opacity=".55"/>
+  <path d="M541 0h235v324H541z" fill="url(#sun)"/>
+  <path d="M541 189h235v14H541zM648 0h13v324h-13z" fill="#9c8264" opacity=".75"/>
+  <path d="M541 0h235v324H541z" fill="#ffffff" opacity=".08"/>
+  <path d="M550 317 770 88v232H550Z" fill="#e8be82" opacity=".2"/>
+  <!-- soft leafy plant in the window light -->
+  <g filter="url(#soften)" opacity=".86" stroke="#3d5b43" stroke-width="8" stroke-linecap="round">
+    <path d="M350 409c-6-102 1-190 37-285M372 285c-63-38-91-87-76-136 52 17 82 62 76 136ZM377 226c49-53 68-103 45-145-43 25-61 77-45 145ZM366 343c-51-13-91-43-92-82 48 3 82 31 92 82ZM369 314c53-28 100-33 124-5-36 35-84 43-124 5ZM354 167c-42-38-54-77-34-106 38 25 51 59 34 106Z"/>
+  </g>
+  <path d="M304 415h105l-13 103h-80z" fill="#a96f4a"/>
+  <path d="M295 414q61-17 123 0v20H295z" fill="#c58a5e"/>
+  <!-- bookcase -->
+  <rect x="693" y="68" width="207" height="355" fill="#76583f"/>
+  <rect x="705" y="80" width="183" height="329" fill="#4e3a2c"/>
+  <path d="M704 190h184v13H704zM704 298h184v13H704z" fill="#aa8057"/>
+  <g>
+    <path d="M714 91h21v90h-21z" fill="#315b59"/><path d="M738 101h24v80h-24z" fill="#a4593d"/><path d="M765 86h18v95h-18z" fill="#d6bd91"/><path d="M786 105h25v76h-25z" fill="#263f55"/><path d="M814 92h19v89h-19z" fill="#a9784a"/><path d="M836 99h40v82h-40z" fill="#6b4e74"/>
+    <path d="M715 209h27v79h-27z" fill="#d2b889"/><path d="M745 215h20v73h-20z" fill="#385b58"/><path d="M768 205h28v83h-28z" fill="#8c4536"/><path d="M799 214h18v74h-18z" fill="#263e60"/><path d="M820 205h25v83h-25z" fill="#b78c5c"/><path d="M848 218h28v70h-28z" fill="#506b77"/>
+    <path d="M714 320h18v79h-18z" fill="#5d7185"/><path d="M735 315h29v84h-29z" fill="#9d6748"/><path d="M767 325h19v74h-19z" fill="#d6bf99"/><path d="M789 318h27v81h-27z" fill="#31504a"/><path d="M819 323h20v76h-20z" fill="#704d73"/><path d="M842 313h34v86h-34z" fill="#b77e48"/>
+  </g>
+  <!-- warm wood tabletop -->
+  <path d="M0 446c163-20 334-19 512-4 139 12 269 3 388-13v191H0z" fill="url(#wood)"/>
+  <path d="M0 457c210-16 375-4 543 6 144 8 238-2 357-17" stroke="#d0aa7c" stroke-width="3" opacity=".45"/>
+  <ellipse cx="438" cy="482" rx="268" ry="42" fill="#2d2118" opacity=".25" filter="url(#softShadow)"/>
+  <!-- a small, carefully illustrated stack of books -->
+  <g transform="rotate(-2 402 451)">
+    <rect x="153" y="427" width="414" height="54" rx="5" fill="url(#bookBlue)"/>
+    <path d="M173 439h370M173 468h370" stroke="#8294a6" stroke-opacity=".5"/>
+    <rect x="174" y="420" width="369" height="6" rx="3" fill="#e4d2b3"/>
+    <rect x="191" y="377" width="353" height="48" rx="4" fill="url(#bookCream)"/>
+    <path d="M210 387h315M210 414h315" stroke="#ab9167" stroke-opacity=".5"/>
+    <rect x="220" y="371" width="317" height="6" rx="3" fill="#fdf5e7"/>
+    <text x="367" y="406" text-anchor="middle" font-family="Georgia,serif" font-size="15" font-weight="bold" fill="#66553d">NOM · УНШЛАГЫН ТЭМДЭГЛЭЛ</text>
+  </g>
+  <!-- NOM ceramic cup -->
+  <path d="M622 362h118v128q0 21-21 21h-77q-20 0-20-21V362Z" fill="url(#mug)"/>
+  <path d="M738 383h22q36 0 36 36t-36 36h-22" stroke="#e9e4d9" stroke-width="15"/>
+  <path d="M740 393h18q19 0 19 26t-19 26h-18" stroke="#aa9e8d" stroke-opacity=".45" stroke-width="4"/>
+  <ellipse cx="681" cy="363" rx="59" ry="11" fill="#fffdf8"/>
+  <ellipse cx="681" cy="364" rx="48" ry="6" fill="#c5bdae" opacity=".32"/>
+  <g transform="translate(660 403)" stroke="#18345b" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M0 0v27l13-8 13 8V0M0 0l13 7 13-7"/>
+  </g>
+  <text x="681" y="452" text-anchor="middle" font-family="Arial,sans-serif" font-size="21" font-weight="800" letter-spacing="1" fill="#14294a">NOM</text>
+  <path d="M613 492h146" stroke="#927f68" stroke-width="3" opacity=".4"/>
+  <!-- foreground depth and sunlight -->
+  <path d="M0 0h900v620H0z" fill="url(#sun)" opacity=".025"/>
+</svg>
