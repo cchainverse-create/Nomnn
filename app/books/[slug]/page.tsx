@@ -1,21 +1,33 @@
 'use client'
 
+import { useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { useParams } from 'next/navigation'
-import { ArrowLeft, ArrowRight, BookOpen, CreditCard, ShoppingCart, Truck } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BookOpen, QrCode, ShoppingCart, Truck } from 'lucide-react'
 import { useMockData } from '@/components/mock-data-provider'
+import { AuthorProfiles, BookIntroduction } from '@/components/author-profiles'
+import { FormatPicker } from '@/components/format-picker'
+import { QuantityPicker } from '@/components/cart-controls'
 import { BookTile, StoreFooter, StoreHeader } from '@/components/shared'
 import { formatMnt } from '@/lib/mock-data'
 
 export default function BookDetail() {
   const params = useParams<{ slug: string }>()
-  const { data } = useMockData()
+  const { data, loading, addToCart } = useMockData()
+  const [adding, setAdding] = useState(false)
   const books = data.books.filter(item => item.status === 'active')
   const book = books.find(item => item.slug === params.slug)
 
-  if (!book) return <main className="store-page"><StoreHeader/><section className="content-shell detail-layout"><h1>Ном олдсонгүй</h1><Link className="back-link" href="/books"><ArrowLeft size={15}/>Номууд руу буцах</Link></section><StoreFooter/></main>
+  if (!book) return <main className="store-page"><StoreHeader/><section className="content-shell detail-layout"><h1>{loading ? 'Ном ачаалж байна…' : 'Ном олдсонгүй'}</h1><Link className="back-link" href="/books"><ArrowLeft size={15}/>Номууд руу буцах</Link></section><StoreFooter/></main>
 
+  const inCart = data.cart.find(item => item.bookSlug === book.slug)?.quantity ?? 0
+  const audio = data.audioBooks.find(item => item.bookSlug === book.slug && item.status === 'published')
+  async function add(save: () => Promise<boolean>) {
+    setAdding(true)
+    await save()
+    setAdding(false)
+  }
   const related = books.filter(item => item.slug !== book.slug).slice(0, 3)
   return <main className="store-page">
     <StoreHeader/>
@@ -28,12 +40,15 @@ export default function BookDetail() {
           <h1>{book.title}</h1>
           <p className="detail-author"><span>Зохиогч</span><b>{book.author}</b></p>
           <div className="detail-rule"/>
-          <p className="detail-description">{book.description}</p>
-          <div className="detail-purchase"><div><span>Номын үнэ</span><strong>{formatMnt(book.price)}</strong></div><Link className="detail-buy-btn" href="/cart"><ShoppingCart size={17}/>Сагсанд хийх <ArrowRight size={15}/></Link></div>
-          <div className="detail-service"><div><Truck size={17}/><span><b>Хүргэлт</b><small>Улаанбаатар хотод</small></span></div><div><CreditCard size={17}/><span><b>Төлбөр</b><small>Банкны шилжүүлэг</small></span></div></div>
+          {(book.pages || book.publishedYear) && <dl className="book-facts">{book.pages && <div><dt>Хуудас</dt><dd>{book.pages}</dd></div>}{book.publishedYear && <div><dt>Хэвлэгдсэн он</dt><dd>{book.publishedYear}</dd></div>}</dl>}
+          <FormatPicker selected="paper" book={book} audio={audio}/>
+          <div className="detail-purchase"><div><span>Номын үнэ</span><strong>{formatMnt(book.price)}</strong></div>{inCart > 0 ? <div className="detail-order"><QuantityPicker bookSlug={book.slug} title={book.title} quantity={inCart} allowRemove/><Link className="detail-buy-btn" href="/cart">Сагс харах <ArrowRight size={15}/></Link></div> : <button type="button" className="detail-buy-btn" disabled={adding} onClick={() => void add(() => addToCart(book.slug))}><ShoppingCart size={17}/>Сагсанд хийх</button>}</div>
+          <div className="detail-service"><div><Truck size={17}/><span><b>Хүргэлт</b><small>Улаанбаатар хотод</small></span></div><div><QrCode size={17}/><span><b>Төлбөр</b><small>QPay болон банкны шилжүүлэг</small></span></div></div>
         </div>
       </article>
-      <section className="detail-related"><div className="related-title"><div><span className="hero-kicker">NOM-ООС САНАЛ БОЛГОХ НЬ</span><h2>Танд санал болгох номууд</h2></div><Link href="/books">Бүх ном <ArrowRight size={14}/></Link></div><div className="related-books">{related.map(item=><BookTile key={item.slug} book={item} compact/>)}</div></section>
+      <BookIntroduction title="Номын танилцуулга" text={book.description}/>
+      <AuthorProfiles data={data} authorIds={book.authorIds}/>
+      {related.length > 0 && <section className="detail-related"><div className="related-title"><div><span className="hero-kicker">NOM-ООС САНАЛ БОЛГОХ НЬ</span><h2>Танд санал болгох номууд</h2></div><Link href="/books">Бүх ном <ArrowRight size={14}/></Link></div><div className="related-books">{related.map(item=><BookTile key={item.slug} book={item} compact/>)}</div></section>}
     </section>
     <StoreFooter/>
   </main>

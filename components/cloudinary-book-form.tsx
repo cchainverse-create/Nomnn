@@ -13,7 +13,7 @@ import { uploadCloudinaryFile } from '@/lib/cloudinary-upload'
 export function CloudinaryBookForm({ editing = false }: { editing?: boolean }) {
   const pathname = usePathname()
   const router = useRouter()
-  const { data, updateData } = useMockData()
+  const { data, updateData, loading } = useMockData()
   const slug = editing ? pathname.split('/').filter(Boolean).at(-2) : undefined
   const record = slug ? data.books.find(book => book.slug === slug) : undefined
   const [preview, setPreview] = useState<string | null>(null)
@@ -26,6 +26,7 @@ export function CloudinaryBookForm({ editing = false }: { editing?: boolean }) {
     return () => URL.revokeObjectURL(preview)
   }, [preview])
 
+  if (editing && !record && loading) return <main className="admin-content"><p role="status">Ном ачаалж байна…</p></main>
   if (editing && !record) {
     return <main className="admin-content"><AdminPageHeader title="Ном олдсонгүй"/><section className="admin-card book-edit-card"><Link className="back-link" href="/admin/books"><ArrowLeft size={15}/>Номын жагсаалт руу буцах</Link></section></main>
   }
@@ -40,14 +41,13 @@ export function CloudinaryBookForm({ editing = false }: { editing?: boolean }) {
       const authorIds = form.getAll('authorIds').filter((value): value is string => typeof value === 'string')
       const categoryIds = form.getAll('categoryIds').filter((value): value is string => typeof value === 'string')
       const price = Number(form.get('price'))
-      const quantity = Number(form.get('quantity'))
       if (!authorIds.length || !categoryIds.length) throw new Error('Дор хаяж нэг зохиогч, ангилал сонгоно уу.')
       if (data.authors.filter(author => authorIds.includes(author.id)).length !== authorIds.length
         || data.categories.filter(category => categoryIds.includes(category.id)).length !== categoryIds.length) {
         throw new Error('Сонгосон зохиогч эсвэл ангилал олдсонгүй.')
       }
-      if (!Number.isFinite(price) || price < 0 || !Number.isInteger(quantity) || quantity < 0) {
-        throw new Error('Үнэ болон нөөцийн тоог шалгана уу.')
+      if (!Number.isFinite(price) || price < 0) {
+        throw new Error('Үнээ шалгана уу.')
       }
       if (!coverFile && !record) throw new Error('Номын нүүр зургийг сонгоно уу.')
       const cover = coverFile
@@ -67,7 +67,9 @@ export function CloudinaryBookForm({ editing = false }: { editing?: boolean }) {
         price,
         currency: 'MNT' as const,
         cover,
-        description: record?.description ?? '',
+        description: String(form.get('description') ?? '').trim(),
+        ...(Number(form.get('pages')) > 0 ? { pages: Number(form.get('pages')) } : {}),
+        ...(Number(form.get('publishedYear')) > 0 ? { publishedYear: Number(form.get('publishedYear')) } : {}),
         status: form.get('active') === 'on' ? 'active' as const : 'archived' as const,
       }
       const saved = await updateData(current => {
@@ -81,18 +83,14 @@ export function CloudinaryBookForm({ editing = false }: { editing?: boolean }) {
           author: selectedAuthors.map(author => author.name).join(' · '),
           category: selectedCategories.map(category => category.name).join(' · '),
         }
-        const existingInventory = current.inventory.some(item => item.bookSlug === nextSlug)
         return {
           ...current,
           books: editing
             ? current.books.map(item => item.slug === record?.slug ? book : item)
             : [...current.books, book],
-          inventory: existingInventory
-            ? current.inventory.map(item => item.bookSlug === nextSlug ? { ...item, quantity, updatedAt: new Date().toISOString() } : item)
-            : [...current.inventory, { bookSlug: nextSlug, quantity, updatedAt: new Date().toISOString() }],
         }
       })
-      if (!saved) throw new Error('Firebase номын мэдээллийг хадгалж чадсангүй.')
+      if (!saved) throw new Error('Номын мэдээллийг хадгалж чадсангүй. Дахин оролдоно уу.')
       router.push('/admin/books')
     } catch (uploadError) {
       setError(uploadError instanceof Error ? uploadError.message : 'Ном хадгалахад алдаа гарлаа.')
@@ -107,7 +105,7 @@ export function CloudinaryBookForm({ editing = false }: { editing?: boolean }) {
       <Link className="back-link" href="/admin/books"><ArrowLeft size={15}/>Номын жагсаалт руу буцах</Link>
       <form key={record?.slug ?? 'new'} className="book-edit-form" onSubmit={saveBook}>
         <div className="edit-cover-column">
-          <div className="edit-cover"><Image src={preview ?? record?.cover ?? '/covers/diplom.svg'} alt="Номын нүүрний урьдчилсан харагдац" width={143} height={200} unoptimized/></div>
+          <div className="edit-cover"><Image src={preview ?? record?.cover ?? '/covers/default.svg'} alt="Номын нүүрний урьдчилсан харагдац" width={143} height={200} unoptimized/></div>
           <label className="upload-control"><ImagePlus size={15}/>Зураг сонгох<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={event => {
             const file = event.target.files?.[0]
             if (!file) return
@@ -115,17 +113,21 @@ export function CloudinaryBookForm({ editing = false }: { editing?: boolean }) {
             setPreview(URL.createObjectURL(file))
             setError('')
           }}/></label>
-          <small>Зураг Cloudinary-д хадгалагдана (10 MB хүртэл).</small>
+          <small>10 MB хүртэл</small>
           {uploading && <small role="status">Байршуулж байна…</small>}
           {error && <small role="alert">{error}</small>}
         </div>
         <div className="edit-fields">
           <label>Номын нэр *<input name="title" required defaultValue={record?.title ?? ''} placeholder="Номын нэр"/></label>
+          <label>Номын танилцуулга<textarea name="description" rows={7} maxLength={5000} defaultValue={record?.description ?? ''} placeholder="Номын товч агуулга"/></label>
           <CatalogTermChoices label="Зохиогч" name="authorIds" terms={data.authors} selectedIds={record?.authorIds}/>
           <CatalogTermChoices label="Ангилал" name="categoryIds" terms={data.categories} selectedIds={record?.categoryIds}/>
+          <div className="form-pair">
+            <label>Хуудасны тоо<input name="pages" type="number" min="1" step="1" defaultValue={record?.pages ?? ''}/></label>
+            <label>Хэвлэгдсэн он<input name="publishedYear" type="number" min="1500" max="2100" step="1" defaultValue={record?.publishedYear ?? ''}/></label>
+          </div>
           <label>Цаасан номын үнэ *<input name="price" type="number" min="0" step="1" required placeholder="25000" defaultValue={record?.price ?? ''}/></label>
-          <label>Нөөцийн тоо *<input name="quantity" type="number" min="0" step="1" required defaultValue={data.inventory.find(item => item.bookSlug === record?.slug)?.quantity ?? 0}/></label>
-          <label className="check-line"><input name="active" type="checkbox" defaultChecked={record?.status !== 'archived'}/> Идэвхтэй хэвээр байх</label>
+          <label className="check-line"><input name="active" type="checkbox" defaultChecked={record?.status !== 'archived'}/> Дэлгүүрт харуулах</label>
           <div className="edit-actions"><button className="primary-btn" disabled={uploading}>{uploading ? 'Байршуулж байна…' : 'Хадгалах'}</button><Link className="cancel-btn" href="/admin/books">Цуцлах</Link></div>
         </div>
       </form>

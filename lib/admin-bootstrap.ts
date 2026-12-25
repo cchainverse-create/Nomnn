@@ -1,5 +1,3 @@
-import { timingSafeEqual } from 'node:crypto'
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
@@ -13,8 +11,3 @@ export function createFirstAdminRecord(current: unknown, uid: string): Record<st
   return { ...(isRecord(current) ? current : {}), [uid]: true }
 }
 
-export function matchesBootstrapSecret(provided: string, expected: string): boolean {
-  const providedBytes = Buffer.from(provided, 'utf8')
-  const expectedBytes = Buffer.from(expected, 'utf8')
-  return providedBytes.length === expectedBytes.length && timingSafeEqual(providedBytes, expectedBytes)
-}

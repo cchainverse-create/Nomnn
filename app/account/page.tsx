@@ -5,19 +5,21 @@ import { ArrowRight } from 'lucide-react'
 import { PageHeading, StatusBadge } from '@/components/shared'
 import { useMockData } from '@/components/mock-data-provider'
 import { formatMnt, getOrderRows, ORDER_STATUS_LABELS } from '@/lib/mock-data'
+import { useFirebaseAuth } from '@/components/firebase-auth-provider'
 
 export default function AccountHome() {
   const { data, loading } = useMockData()
+  const { user } = useFirebaseAuth()
   const customer = data.customers.find(item => item.id === data.userAccount.customerId)
-  const lastOrder = getOrderRows(data).find(order => order.customerId === customer?.id)
+  const lastOrder = getOrderRows(data)[0]
 
   return <>
-    <PageHeading eyebrow="ХУВИЙН БУЛАН" title="Миний бүртгэл" description={customer ? `${customer.name} хэрэглэгчийн бүртгэл.` : 'Хэрэглэгчийн бүртгэл Firebase-д бүртгэгдээгүй байна.'}/>
+    <PageHeading eyebrow="ХУВИЙН БУЛАН" title="Миний бүртгэл" description={user ? `${user.displayName || user.email} хэрэглэгчээр нэвтэрсэн.` : customer ? `${customer.name} захиалгын мэдээлэл.` : 'Захиалгыг нэвтрэхгүйгээр хийх боломжтой. Захиалгаа харахын тулд бүртгэл үүсгээрэй.'}/>
     {loading ? <p role="status">Бүртгэлийн мэдээлэл ачаалж байна…</p> : <div className="account-summary">
       <article className="account-card">
         <h2>Хувийн мэдээлэл</h2>
-        <p><span>Овог нэр</span><b>{customer?.name ?? '—'}</b></p>
-        <p><span>Имэйл</span><b>{customer?.email ?? '—'}</b></p>
+        <p><span>Овог нэр</span><b>{customer?.name ?? user?.displayName ?? '—'}</b></p>
+        <p><span>Имэйл</span><b>{customer?.email ?? user?.email ?? '—'}</b></p>
         <p><span>Утас</span><b>{customer?.phone ?? '—'}</b></p>
       </article>
       <article className="account-card">

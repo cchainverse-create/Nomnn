@@ -18,12 +18,19 @@ export const CheckoutInputSchema = z.object({
   name: z.string().trim().min(2, 'Овог нэрээ оруулна уу.').max(100),
   phone: z.string().trim().min(8, 'Утасны дугаар буруу байна.').max(20).refine(value => value.replace(/\D/g, '').length >= 8, 'Утасны дугаар дор хаяж 8 оронтой байна.'),
   email: z.string().trim().email('Имэйл хаягаа зөв оруулна уу.').max(160),
-  city: z.string().trim().min(1, 'Хот эсвэл аймгаа сонгоно уу.').max(100),
-  district: z.string().trim().min(1, 'Дүүрэг эсвэл сумаа оруулна уу.').max(100),
-  address: z.string().trim().min(4, 'Хүргэлтийн дэлгэрэнгүй хаягаа оруулна уу.').max(300),
+  city: z.string().trim().max(100).optional().default(''),
+  district: z.string().trim().max(100).optional().default(''),
+  address: z.string().trim().max(300).optional().default(''),
   note: z.string().trim().max(500),
-  receiptReference: z.string().trim().max(120),
+  receiptReference: z.string().trim().max(120).optional().default(''),
 })
+
+export const PaymentReportSchema = z.object({
+  orderId: z.string().trim().min(1).max(60),
+  receiptReference: z.string().trim().max(120).optional().default(''),
+})
+
+export const QpayRequestSchema = z.object({ orderId: z.string().trim().max(60).regex(/^#?NOM-[\w-]+$/) })
 
 export const CustomerInputSchema = z.object({
   name: z.string().trim().min(2).max(100),
@@ -59,6 +66,7 @@ export const StoreSettingsInputSchema = z.object({
   bankName: z.string().trim().max(100),
   bankAccountName: z.string().trim().max(120),
   bankAccountNumber: z.string().trim().max(50),
+  paymentQrImage: z.string().trim().max(500),
   notifyNewOrders: z.boolean(),
   notifyPayments: z.boolean(),
 })

@@ -14,6 +14,7 @@ export function AdminUsersPanel() {
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [removingUid, setRemovingUid] = useState('')
 
   const loadAdmins = useCallback(async () => {
     if (!user) return
@@ -62,10 +63,34 @@ export function AdminUsersPanel() {
     }
   }
 
+  async function removeAdmin(admin: AdminUser) {
+    if (!user || admin.uid === user.uid) return
+    if (!window.confirm(`${admin.email || admin.uid} админы эрхийг цуцлах уу? Firebase Auth хэрэглэгчийг устгахгүй.`)) return
+    setRemovingUid(admin.uid)
+    setError('')
+    setNotice('')
+    try {
+      const token = await user.getIdToken()
+      const response = await fetch('/api/admin/users', {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ uid: admin.uid }),
+      })
+      const result = await response.json() as { error?: string }
+      if (!response.ok) throw new Error(result.error ?? 'Админы эрхийг цуцалж чадсангүй.')
+      setNotice(`${admin.email || admin.uid} админы эрхийг цуцаллаа.`)
+      await loadAdmins()
+    } catch (removeError) {
+      setError(removeError instanceof Error ? removeError.message : 'Админы эрхийг цуцлахад алдаа гарлаа.')
+    } finally {
+      setRemovingUid('')
+    }
+  }
+
   return <section className="admin-card admin-settings-card" style={{ marginTop: 16 }}>
     <div className="settings-title"><span><ShieldCheck size={18}/></span><div><h2>Админ эрхүүд</h2><p>Одоогийн админ зөвхөн өөрөө шинэ админ нэмнэ.</p></div></div>
     <ul className="catalog-term-list">
-      {admins.map(admin => <li key={admin.uid}><span>{admin.email || admin.uid}{admin.uid === user?.uid && <small>Та</small>}</span></li>)}
+      {admins.map(admin => <li key={admin.uid}><span>{admin.email || admin.uid}{admin.uid === user?.uid && <small>Та</small>}</span>{admin.uid !== user?.uid && <button type="button" className="table-link" disabled={!!removingUid} onClick={() => void removeAdmin(admin)}>{removingUid === admin.uid ? 'Цуцалж байна…' : 'Эрх цуцлах'}</button>}</li>)}
     </ul>
     <form onSubmit={createAdmin} className="catalog-term-add">
       <label htmlFor="new-admin-email">Шинэ админы имэйл</label>

@@ -24,7 +24,7 @@ export async function POST(request: Request) {
       throw new ApiError(400, 'Сагсны мэдээллийг шалгана уу.')
     }
 
-    const database = getFirebaseAdminDatabase()
+    const database = await getFirebaseAdminDatabase()
     const catalogSnapshot = await database.ref('publicCatalog').get()
     const catalog = catalogSnapshot.exists() ? parseStoredStoreData(catalogSnapshot.val()) : emptyStoreData
     if (!catalog) throw new ApiError(500, 'Нийтийн каталогийн бүтэц буруу байна.')

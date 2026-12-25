@@ -1,2 +1,3 @@
 import { BookManagement } from '@/components/admin-tables'
-export default function AdminBooks(){return <BookManagement/>}
+import { requireAdminPage } from '@/components/admin-server-guard'
+export default async function AdminBooks() { await requireAdminPage(); return <BookManagement/> }

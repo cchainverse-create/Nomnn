@@ -1,2 +1,3 @@
 ﻿import { AdminWorkspace } from '@/components/admin-workspace'
-export default function Payments(){return <AdminWorkspace section="payments"/>}
+import { requireAdminPage } from '@/components/admin-server-guard'
+export default async function Payments() { await requireAdminPage(); return <AdminWorkspace section="payments"/> }

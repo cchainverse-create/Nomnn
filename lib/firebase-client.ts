@@ -1,6 +1,6 @@
 import { getApps, initializeApp } from 'firebase/app'
-import { getAuth, type Auth } from 'firebase/auth'
-import { getDatabase, type Database } from 'firebase/database'
+import { connectAuthEmulator, getAuth, type Auth } from 'firebase/auth'
+import { connectDatabaseEmulator, getDatabase, type Database } from 'firebase/database'
 
 const config = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -15,6 +15,9 @@ const config = {
 
 const requiredConfig = ['apiKey', 'databaseURL', 'projectId', 'appId'] as const
 
+// Set only for local testing against `firebase emulators:start`; never on Vercel.
+const useEmulator = process.env.NEXT_PUBLIC_FIREBASE_EMULATOR === '1'
+
 export const STORE_DATA_PATH = 'siteData'
 let database: Database | null = null
 let auth: Auth | null = null
@@ -28,11 +31,17 @@ export function getFirebaseApp() {
 }
 
 export function getFirebaseDatabase(): Database {
-  if (!database) database = getDatabase(getFirebaseApp())
+  if (!database) {
+    database = getDatabase(getFirebaseApp())
+    if (useEmulator) connectDatabaseEmulator(database, '127.0.0.1', 9000)
+  }
   return database
 }
 
 export function getFirebaseAuth(): Auth {
-  if (!auth) auth = getAuth(getFirebaseApp())
+  if (!auth) {
+    auth = getAuth(getFirebaseApp())
+    if (useEmulator) connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
+  }
   return auth
 }

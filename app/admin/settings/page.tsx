@@ -1,2 +1,3 @@
 ﻿import { AdminSettings } from '@/components/admin-workspace'
-export default function SettingsPage(){return <AdminSettings/>}
+import { requireAdminPage } from '@/components/admin-server-guard'
+export default async function SettingsPage() { await requireAdminPage(); return <AdminSettings/> }

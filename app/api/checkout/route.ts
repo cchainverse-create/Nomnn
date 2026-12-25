@@ -1,4 +1,4 @@
-import { getFirebaseAdminDatabase, ApiError, apiErrorResponse, requireSameOrigin } from '@/lib/firebase-admin'
+import { getFirebaseAdminDatabase, ApiError, apiErrorResponse, requireSameOrigin, runDatabaseTransaction, verifyFirebaseIdToken } from '@/lib/firebase-admin'
 import { parseCart } from '@/lib/cart-api'
 import { emptyStoreData, finalizeStoreUpdate, parseStoredStoreData, placeMockOrder } from '@/lib/mock-data'
 import { getGuestSession, guestJson } from '@/lib/guest-session'
@@ -21,9 +21,14 @@ export async function POST(request: Request) {
     }
     const details = CheckoutInputSchema.safeParse(input)
     if (!details.success) throw new ApiError(400, details.error.issues[0]?.message ?? 'Захиалгын мэдээллийг шалгана уу.')
+    const authorization = request.headers.get('authorization')
+    const identity = authorization?.startsWith('Bearer ') ? await verifyFirebaseIdToken(request) : null
+    if (identity && (!identity.email || identity.email.toLocaleLowerCase() !== details.data.email.toLocaleLowerCase())) {
+      throw new ApiError(400, 'Нэвтэрсэн бүртгэлийн имэйлтэй ижил имэйл оруулна уу.')
+    }
 
     const guestSession = getGuestSession(request)
-    const database = getFirebaseAdminDatabase()
+    const database = await getFirebaseAdminDatabase()
     const cartSnapshot = await database.ref(`guestCarts/${guestSession.id}`).get()
     const cart = parseCart(cartSnapshot.val())
     if (!cart.length) throw new ApiError(400, 'Сагсанд захиалах ном алга.')
@@ -32,7 +37,7 @@ export async function POST(request: Request) {
     let checkoutError = ''
     let orderId = ''
     let customerId = ''
-    const result = await database.ref('siteData').transaction(current => {
+    const result = await runDatabaseTransaction('siteData', current => {
       transactionFailure = null
       checkoutError = ''
       orderId = ''
@@ -56,7 +61,7 @@ export async function POST(request: Request) {
         checkoutError = error instanceof Error ? error.message : 'Захиалгыг үүсгэж чадсангүй.'
         return
       }
-    }, undefined, false)
+    })
 
     if (!result.committed || !orderId || !customerId) {
       if (transactionFailure === 'invalid') throw new ApiError(500, 'Firebase-ийн siteData бүтэц буруу байна.')
@@ -89,6 +94,14 @@ export async function POST(request: Request) {
         warning = [warning, 'Захиалга хадгалагдсан боловч энэ session-тэй холбож чадсангүй.'].filter(Boolean).join(' ')
       } else {
         await database.ref(`guestCarts/${guestSession.id}`).remove()
+      }
+      if (identity) {
+        const accountRef = database.ref(`customerAccounts/${identity.uid}`)
+        await accountRef.transaction(current => {
+          const existing = current && typeof current === 'object' ? current as { orderIds?: unknown } : {}
+          const previousIds = Array.isArray(existing.orderIds) ? existing.orderIds.filter((id): id is string => typeof id === 'string') : []
+          return { email: identity.email ?? '', orderIds: [...new Set([...previousIds, orderId])].slice(-200), updatedAt: new Date().toISOString() }
+        }, undefined, false)
       }
     } catch (error) {
       console.error('Guest session sync failed after checkout:', error)

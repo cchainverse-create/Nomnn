@@ -1,2 +1,3 @@
 import { CloudinaryBookForm } from '@/components/cloudinary-book-form'
-export default function EditBook(){return <CloudinaryBookForm editing/>}
+import { requireAdminPage } from '@/components/admin-server-guard'
+export default async function EditBook() { await requireAdminPage(); return <CloudinaryBookForm editing/> }

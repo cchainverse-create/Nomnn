@@ -30,9 +30,13 @@ async function getAdminStatus(user: User): Promise<{ isAdmin: boolean; error: st
     window.clearTimeout(timeout)
   }
   const result = await response.json() as { email?: string; error?: string }
-  return response.ok
-    ? { isAdmin: true, error: null }
-    : { isAdmin: false, error: result.error ?? 'Энэ хэрэглэгчид админы эрх олгогдоогүй байна.' }
+  if (!response.ok) return { isAdmin: false, error: result.error ?? 'Энэ хэрэглэгчид админы эрх олгогдоогүй байна.' }
+  const sessionResponse = await fetch('/api/admin/session', { method: 'POST', headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
+  if (!sessionResponse.ok) {
+    const sessionResult = await sessionResponse.json() as { error?: string }
+    return { isAdmin: false, error: sessionResult.error ?? 'Админы серверийн session үүсгэж чадсангүй.' }
+  }
+  return { isAdmin: true, error: null }
 }
 
 export function FirebaseAuthProvider({ children }: { children: React.ReactNode }) {
@@ -99,11 +103,23 @@ export function FirebaseAuthProvider({ children }: { children: React.ReactNode }
   const refreshAdmin = useCallback((currentUser = user) => checkAdmin(currentUser), [checkAdmin, user])
 
   const logout = useCallback(async () => {
+    if (user) {
+      try {
+        await fetch('/api/admin/session', { method: 'DELETE', headers: { Authorization: `Bearer ${await user.getIdToken()}` }, cache: 'no-store' })
+      } catch {
+        // Firebase sign-out still clears the client session if the server is unavailable.
+      }
+    }
+    try {
+      await fetch('/api/guest', { method: 'DELETE', cache: 'no-store' })
+    } catch {
+      // Signing out of Firebase must still work while the server is unavailable.
+    }
     await signOut(getFirebaseAuth())
     setUser(null)
     setIsAdmin(false)
     setAdminError(null)
-  }, [])
+  }, [user])
   const value = useMemo(() => ({ user, isAdmin, loading, adminError, refreshAdmin, logout }), [user, isAdmin, loading, adminError, refreshAdmin, logout])
   return <FirebaseAuthContext.Provider value={value}>{children}</FirebaseAuthContext.Provider>
 }

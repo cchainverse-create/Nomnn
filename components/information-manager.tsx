@@ -3,7 +3,9 @@
 import { useState, type FormEvent } from 'react'
 import { Check, Pencil, Plus, Save, Tags, UserRound, X } from 'lucide-react'
 import { AdminPageHeader } from './admin'
+import { AuthorEditor } from './author-editor'
 import { useMockData } from './mock-data-provider'
+import { AUTHOR_EDUCATION_LABELS, type Author } from '@/lib/mock-data'
 
 type EditingTerm = { id: string; name: string } | null
 
@@ -13,36 +15,13 @@ function hasDuplicateTermName(terms: Array<{ id: string; name: string }>, name: 
 
 export function InformationManager() {
   const { data, updateData, loading } = useMockData()
-  const [newAuthor, setNewAuthor] = useState('')
   const [newCategory, setNewCategory] = useState('')
-  const [editingAuthor, setEditingAuthor] = useState<EditingTerm>(null)
+  const [editingAuthor, setEditingAuthor] = useState<string | null>(null)
+  const [authorFormVersion, setAuthorFormVersion] = useState(0)
   const [editingCategory, setEditingCategory] = useState<EditingTerm>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
-
-  async function addAuthor(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const name = newAuthor.trim()
-    if (!name || hasDuplicateTermName(data.authors, name)) {
-      setError(name ? 'Ийм нэртэй зохиогч бүртгэлтэй байна.' : 'Зохиогчийн нэр оруулна уу.')
-      return
-    }
-    setSaving(true)
-    setError('')
-    setNotice('')
-    const saved = await updateData(current => ({
-      ...current,
-      authors: [...current.authors, { id: crypto.randomUUID(), name, active: true }],
-    }))
-    setSaving(false)
-    if (!saved) {
-      setError('Зохиогчийг Firebase-д хадгалж чадсангүй.')
-      return
-    }
-    setNewAuthor('')
-    setNotice('Зохиогчийг Firebase-д нэмлээ.')
-  }
 
   async function addCategory(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -65,37 +44,6 @@ export function InformationManager() {
     }
     setNewCategory('')
     setNotice('Ангиллыг Firebase-д нэмлээ.')
-  }
-
-  async function saveAuthor(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!editingAuthor) return
-    const name = editingAuthor.name.trim()
-    if (!name || hasDuplicateTermName(data.authors, name, editingAuthor.id)) {
-      setError(name ? 'Ийм нэртэй зохиогч бүртгэлтэй байна.' : 'Зохиогчийн нэр оруулна уу.')
-      return
-    }
-    setSaving(true)
-    setError('')
-    setNotice('')
-    const saved = await updateData(current => {
-      const authors = current.authors.map(author => author.id === editingAuthor.id ? { ...author, name } : author)
-      const names = new Map(authors.map(author => [author.id, author.name]))
-      const getName = (ids: string[]) => ids.map(id => names.get(id)).filter((value): value is string => Boolean(value)).join(' · ')
-      return {
-        ...current,
-        authors,
-        books: current.books.map(book => book.authorIds.includes(editingAuthor.id) ? { ...book, author: getName(book.authorIds) } : book),
-        audioBooks: current.audioBooks.map(audio => audio.authorIds.includes(editingAuthor.id) ? { ...audio, author: getName(audio.authorIds) } : audio),
-      }
-    })
-    setSaving(false)
-    if (!saved) {
-      setError('Зохиогчийн өөрчлөлтийг Firebase-д хадгалж чадсангүй.')
-      return
-    }
-    setEditingAuthor(null)
-    setNotice('Зохиогчийн нэр шинэчлэгдлээ.')
   }
 
   async function saveCategory(event: FormEvent<HTMLFormElement>) {
@@ -129,21 +77,25 @@ export function InformationManager() {
     setNotice('Ангиллын нэр шинэчлэгдлээ.')
   }
 
+  function authorSaved(author: Author) {
+    setEditingAuthor(null)
+    setAuthorFormVersion(version => version + 1)
+    setError('')
+    setNotice(`"${author.name}" хадгалагдлаа.`)
+  }
+
   return <main className="admin-content">
     <AdminPageHeader title="Мэдээлэл" subtitle="Ном болон аудио номд ашиглах зохиогч, ангиллыг удирдана."/>
     {notice && <div className="admin-inline-notice" role="status"><Check size={16}/>{notice}</div>}
     {error && <div className="admin-inline-notice catalog-term-error" role="alert">{error}</div>}
     <div className="admin-settings-grid information-grid">
       <section className="admin-card admin-settings-card">
-        <div className="settings-title"><span><UserRound size={18}/></span><div><h2>Зохиогч</h2><p>Ном болон аудио номд сонгож ашиглана.</p></div></div>
-        <form className="catalog-term-add" onSubmit={addAuthor}>
-          <label htmlFor="new-author">Зохиогчийн нэр</label>
-          <div><input id="new-author" value={newAuthor} maxLength={120} onChange={event => setNewAuthor(event.target.value)} required/><button className="primary-btn" type="submit" disabled={saving || loading}><Plus size={15}/>Нэмэх</button></div>
-        </form>
+        <div className="settings-title"><span><UserRound size={18}/></span><div><h2>Зохиогч</h2><p>Боловсрол, намтар нь дэлгүүрийн номын хуудсанд харагдана.</p></div></div>
+        <AuthorEditor key={authorFormVersion} onDone={authorSaved}/>
         {loading ? <p role="status">Ачаалж байна…</p> : <ul className="catalog-term-list">{data.authors.map(author => <li key={author.id}>
-          {editingAuthor?.id === author.id
-            ? <form className="catalog-term-edit" onSubmit={saveAuthor}><input aria-label="Зохиогчийн нэр засах" value={editingAuthor.name} maxLength={120} onChange={event => setEditingAuthor({ ...editingAuthor, name: event.target.value })}/><button type="submit" aria-label="Хадгалах" disabled={saving}><Save size={15}/></button><button type="button" aria-label="Цуцлах" onClick={() => setEditingAuthor(null)}><X size={15}/></button></form>
-            : <><span>{author.name}{!author.active && <small>Идэвхгүй</small>}</span><button type="button" aria-label={`${author.name} засах`} onClick={() => { setEditingAuthor({ id: author.id, name: author.name }); setError('') }}><Pencil size={15}/>Засах</button></>}
+          {editingAuthor === author.id
+            ? <AuthorEditor author={author} onDone={authorSaved} onCancel={() => setEditingAuthor(null)}/>
+            : <><span>{author.name}{author.education && <small>{AUTHOR_EDUCATION_LABELS[author.education]}</small>}{!author.active && <small>Идэвхгүй</small>}</span><button type="button" aria-label={`${author.name} засах`} onClick={() => { setEditingAuthor(author.id); setNotice('') }}><Pencil size={15}/>Засах</button></>}
         </li>)}</ul>}
         {!loading && data.authors.length === 0 && <p className="table-empty">Зохиогч бүртгэгдээгүй байна.</p>}
       </section>
